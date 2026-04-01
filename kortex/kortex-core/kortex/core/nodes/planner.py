@@ -179,9 +179,10 @@ async def planner_node(state: KortexState) -> Dict[str, Any]:
     
     Uses 1 LLM inference pass to:
     1. Load project context from SQLite
-    2. Build prompt with available tools
-    3. Generate structured TaskPlan via constrained decoding
-    4. Validate confidence and route appropriately
+    2. **Load brain.md and inject as super-prompt**
+    3. Build prompt with available tools
+    4. Generate structured TaskPlan via constrained decoding
+    5. Validate confidence and route appropriately
     
     Args:
         state: Current KortexState
@@ -218,6 +219,9 @@ async def planner_node(state: KortexState) -> Dict[str, Any]:
         # Load project context from SQLite
         project_context = await _load_project_context(project_id)
         
+        # *** CRITICAL: Load brain.md context (super-prompt) ***
+        brain_context = await _load_brain_context(project_id)
+        
         # Get available tools
         tools_description = _get_tools_description()
         
@@ -229,11 +233,14 @@ async def planner_node(state: KortexState) -> Dict[str, Any]:
         )
         
         # Generate TaskPlan via constrained decoding
+        # NOTE: brain_context is now injected into the system prompt
         decoder = get_decoder()
         task_plan = await decoder.generate_structured(
             prompt=prompt,
             schema=TaskPlan,
-            system=system_prompt
+            system=system_prompt,
+            brain_context=brain_context,  # <- Super-prompt injection!
+            personality_preset=personality
         )
         
         logger.info(
@@ -342,6 +349,50 @@ async def _load_project_context(project_id: Optional[str]) -> Optional[dict]:
     except Exception as e:
         logger.warning(f"Failed to load project context: {e}")
         return None
+
+
+async def _load_brain_context(project_id: Optional[str]) -> Optional[str]:
+    """
+    Load brain.md content and return as context string.
+    
+    This is THE KEY FUNCTION that makes brain.md work as a super-prompt.
+    
+    Args:
+        project_id: The project ID, or None for global brain
+        
+    Returns:
+        Brain content as string, or None if not found
+    """
+    try:
+        from pathlib import Path
+        import os
+        
+        # Get data directory from environment or use default
+        data_dir = Path(os.environ.get('KORTEX_ROOT', './data'))
+        
+        # Import BrainReader
+        from ...storage.brain_reader import BrainReader
+        
+        brain_reader = BrainReader(data_dir)
+        
+        if project_id:
+            # Read project-specific brain
+            brain_content = brain_reader.read_project_brain(project_id)
+        else:
+            # Read global brain
+            brain_content = brain_reader.read_global_brain()
+        
+        if brain_content:
+            # Build context snippet (limit to 2000 chars to not overwhelm context)
+            return brain_reader.build_context_snippet(project_id, max_length=2000)
+        else:
+            logger.debug("No brain.md found, skipping context injection")
+            return None
+            
+    except Exception as e:
+        logger.warning(f"Failed to load brain context: {e}")
+        return None
+
 
 
 def _get_tools_description() -> str:

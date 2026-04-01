@@ -6,6 +6,7 @@ Provides async interface to Ollama API with:
 - Lazy loading (no load until first request)
 - Streaming and non-streaming generation
 - JSON-constrained output support
+- **Personality system integration (brain.md super-prompt)**
 """
 
 import ollama
@@ -76,6 +77,8 @@ class OllamaClient:
         self, 
         prompt: str, 
         system: Optional[str] = None,
+        personality_preset: Optional[str] = None,
+        brain_context: Optional[str] = None,
         temperature: Optional[float] = None,
         max_tokens: Optional[int] = None,
         stop: Optional[List[str]] = None
@@ -86,6 +89,8 @@ class OllamaClient:
         Args:
             prompt: User prompt
             system: Optional system prompt
+            personality_preset: Personality ID (jarvis, friday, edith, neutral)
+            brain_context: Content from brain.md to inject as context
             temperature: Sampling temperature (uses default if not specified)
             max_tokens: Maximum tokens to generate
             stop: Stop sequences
@@ -93,7 +98,14 @@ class OllamaClient:
         Returns:
             Generated text response
         """
-        messages = self._build_messages(prompt, system)
+        # Build enhanced system prompt with personality + brain context
+        enhanced_system = self._build_enhanced_system_prompt(
+            base_system=system,
+            personality_preset=personality_preset,
+            brain_context=brain_context
+        )
+        
+        messages = self._build_messages(prompt, enhanced_system)
         options = self._build_options(temperature, max_tokens, stop)
         
         try:
@@ -113,6 +125,8 @@ class OllamaClient:
         self, 
         prompt: str, 
         system: Optional[str] = None,
+        personality_preset: Optional[str] = None,
+        brain_context: Optional[str] = None,
         temperature: Optional[float] = None,
         max_tokens: Optional[int] = None
     ) -> AsyncIterator[str]:
@@ -122,12 +136,20 @@ class OllamaClient:
         Args:
             prompt: User prompt
             system: Optional system prompt
+            personality_preset: Personality ID (jarvis, friday, edith, neutral)
+            brain_context: Content from brain.md to inject as context
             temperature: Sampling temperature
             max_tokens: Maximum tokens to generate
             
         Yields:
             Generated text chunks
         """
+        # Build enhanced system prompt with personality + brain context
+        enhanced_system = self._build_enhanced_system_prompt(
+            base_system=system,
+            personality_preset=personality_preset,
+            brain_context=brain_context
+        )
         messages = self._build_messages(prompt, system)
         options = self._build_options(temperature, max_tokens)
         
@@ -180,7 +202,9 @@ class OllamaClient:
         self, 
         prompt: str, 
         schema: Optional[dict] = None,
-        system: Optional[str] = None
+        system: Optional[str] = None,
+        personality_preset: Optional[str] = None,
+        brain_context: Optional[str] = None
     ) -> dict:
         """
         Generate JSON-constrained output.
@@ -192,6 +216,8 @@ class OllamaClient:
             prompt: User prompt
             schema: Optional JSON schema hint (for prompt engineering)
             system: Optional system prompt
+            personality_preset: Personality ID (jarvis, friday, edith, neutral)
+            brain_context: Content from brain.md to inject
             
         Returns:
             Parsed JSON dict
@@ -199,8 +225,15 @@ class OllamaClient:
         json_system = system or "You are a helpful assistant that responds only in valid JSON."
         if schema:
             json_system += f"\n\nRespond with JSON matching this schema:\n{schema}"
+        
+        # Build enhanced system prompt with personality + brain context
+        enhanced_system = self._build_enhanced_system_prompt(
+            base_system=json_system,
+            personality_preset=personality_preset,
+            brain_context=brain_context
+        )
             
-        messages = self._build_messages(prompt, json_system)
+        messages = self._build_messages(prompt, enhanced_system)
         
         try:
             response = await self._client.chat(
@@ -263,3 +296,49 @@ class OllamaClient:
         if stop:
             options["stop"] = stop
         return options
+    
+    def _build_enhanced_system_prompt(
+        self,
+        base_system: Optional[str] = None,
+        personality_preset: Optional[str] = None,
+        brain_context: Optional[str] = None
+    ) -> str:
+        """
+        Build enhanced system prompt with personality and brain context.
+        
+        This is THE KEY METHOD that makes brain.md work as a super-prompt.
+        
+        Args:
+            base_system: Base task-specific system prompt
+            personality_preset: Personality ID (jarvis, friday, edith, neutral)
+            brain_context: Content from brain.md to inject
+            
+        Returns:
+            Combined system prompt with personality + context
+        """
+        from ..storage.personalities import get_system_prompt
+        
+        parts = []
+        
+        # 1. Start with base task-specific system prompt
+        if base_system:
+            parts.append(base_system)
+            
+        # 2. Add personality modifier (from personalities.py)
+        if personality_preset:
+            personality_system = get_system_prompt(personality_preset, "")
+            if personality_system:
+                parts.append("\n" + "="*60)
+                parts.append(personality_system)
+                
+        # 3. Inject brain.md context (this is the super-prompt!)
+        if brain_context:
+            parts.append("\n" + "="*60)
+            parts.append(brain_context)
+            
+        # Combine all parts
+        if not parts:
+            return ""
+            
+        return "\n\n".join(parts)
+

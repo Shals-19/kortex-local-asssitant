@@ -11,6 +11,7 @@ from .personalities import (
     get_time_of_day,
 )
 from .brain_writer import BrainWriter
+from .brain_reader import BrainReader
 from .database import (
     get_engine,
     get_session_factory,
@@ -52,6 +53,7 @@ __all__ = [
     'format_response',
     'get_time_of_day',
     'BrainWriter',
+    'BrainReader',  # <- ADDED
     # Database
     'get_engine',
     'get_session_factory',

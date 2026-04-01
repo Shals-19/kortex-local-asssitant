@@ -253,7 +253,9 @@ class OllamaConstrainedDecoder:
         self,
         prompt: str,
         schema: Type[T],
-        system: Optional[str] = None
+        system: Optional[str] = None,
+        personality_preset: Optional[str] = None,
+        brain_context: Optional[str] = None
     ) -> T:
         """
         Generate structured output using Ollama's JSON mode.
@@ -262,6 +264,8 @@ class OllamaConstrainedDecoder:
             prompt: User prompt
             schema: Pydantic model class
             system: Optional system prompt
+            personality_preset: Personality ID (jarvis, friday, edith, neutral)
+            brain_context: Content from brain.md to inject
             
         Returns:
             Instance of schema populated with generated data
@@ -276,10 +280,13 @@ class OllamaConstrainedDecoder:
 Respond with valid JSON matching this schema:
 {json.dumps(json_schema, indent=2)}"""
         
+        # Pass personality and brain_context to generate_json
         result = await self.client.generate_json(
             prompt=prompt,
             schema=json_schema,
-            system=enhanced_system
+            system=enhanced_system,
+            personality_preset=personality_preset,
+            brain_context=brain_context
         )
         
         return schema.model_validate(result)
