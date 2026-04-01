@@ -222,6 +222,15 @@ async def planner_node(state: KortexState) -> Dict[str, Any]:
         # *** CRITICAL: Load brain.md context (super-prompt) ***
         brain_context = await _load_brain_context(project_id)
         
+        # Load file index context (system-wide file awareness)
+        file_index_context = await _load_file_index_context(query_hint=user_input)
+        
+        # Combine brain context with file index if both exist
+        if brain_context and file_index_context:
+            brain_context = f"{brain_context}\n\n{file_index_context}"
+        elif file_index_context:
+            brain_context = file_index_context
+        
         # Get available tools
         tools_description = _get_tools_description()
         
@@ -239,7 +248,7 @@ async def planner_node(state: KortexState) -> Dict[str, Any]:
             prompt=prompt,
             schema=TaskPlan,
             system=system_prompt,
-            brain_context=brain_context,  # <- Super-prompt injection!
+            brain_context=brain_context,  # <- Super-prompt + file index injection!
             personality_preset=personality
         )
         
@@ -393,6 +402,60 @@ async def _load_brain_context(project_id: Optional[str]) -> Optional[str]:
         logger.warning(f"Failed to load brain context: {e}")
         return None
 
+
+async def _load_file_index_context(query_hint: Optional[str] = None) -> Optional[str]:
+    """
+    Load file index summary for LLM context.
+    
+    Provides the LLM with awareness of the user's file system.
+    
+    Args:
+        query_hint: Optional hint about what files to highlight (e.g., from user query)
+        
+    Returns:
+        File index summary as string, or None if index is empty
+    """
+    try:
+        from ...storage.database import get_session
+        from ...storage.file_index import FileSearcher
+        
+        async with get_session() as session:
+            searcher = FileSearcher(session)
+            stats = await searcher.get_stats()
+            
+            if not stats.get('total_files'):
+                return None
+            
+            # Build summary
+            lines = ["[File System Memory]"]
+            lines.append(f"Total indexed files: {stats['total_files']:,}")
+            
+            # By drive
+            if stats.get('by_drive'):
+                drives = ", ".join(f"{d}: {info['count']:,} files" 
+                                   for d, info in list(stats['by_drive'].items())[:3])
+                lines.append(f"Drives: {drives}")
+            
+            # By category (top 4)
+            if stats.get('by_category'):
+                cats = sorted(stats['by_category'].items(), key=lambda x: x[1], reverse=True)[:4]
+                cats_str = ", ".join(f"{c}: {n:,}" for c, n in cats)
+                lines.append(f"Categories: {cats_str}")
+            
+            # If user query hints at file types, get relevant recent files
+            if query_hint:
+                # Search for potentially relevant files
+                recent = await searcher.find_recent(days=7, limit=5)
+                if recent:
+                    lines.append("\nRecent files:")
+                    for f in recent[:5]:
+                        lines.append(f"  - {f.filename} ({f.parent_dir})")
+            
+            return "\n".join(lines)
+            
+    except Exception as e:
+        logger.debug(f"Failed to load file index context: {e}")
+        return None
 
 
 def _get_tools_description() -> str:
