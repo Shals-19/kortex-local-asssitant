@@ -8,6 +8,8 @@ import {
   ListTodo,
   ScrollText,
   Settings,
+  Brain,
+  Files,
 } from 'lucide-react'
 import { UndoStack } from './UndoStack'
 import { ConnectionStatus } from './ConnectionStatus'
@@ -19,6 +21,8 @@ const navItems = [
   { to: '/workflows', icon: Workflow, label: 'Workflows' },
   { to: '/decisions', icon: FileCheck, label: 'Decisions' },
   { to: '/tasks', icon: ListTodo, label: 'Tasks' },
+  { to: '/files', icon: Files, label: 'File Browser' },
+  { to: '/personality', icon: Brain, label: 'Personality' },
   { to: '/audit', icon: ScrollText, label: 'Audit Log' },
   { to: '/settings', icon: Settings, label: 'Settings' },
 ]

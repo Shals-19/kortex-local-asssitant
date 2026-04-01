@@ -8,13 +8,15 @@ Kortex is a local-first, SLM-powered agentic operating layer for developers. It 
 
 - **⚡ Sub-200ms Context Switching** - Instant project awareness with zero latency
 - **🧠 Persistent Memory** - Never solve the same problem twice
-- **🤖 AI Personalities** - JARVIS, FRIDAY, EDITH presets with distinct personalities
+- **🤖 AI Personalities** - JARVIS, FRIDAY, EDITH, Cortana, GLaDOS presets with distinct personalities
+- **🎭 Personality Editor** - Full customization via brain.md super-prompt system
 - **🔒 3-Tier Permission System** - Always in control (Ask/Approve/Auto modes)
 - **↩️ Undo Stack** - Rollback any operation within 24 hours
 - **🔌 MCP Integration** - Windows, Filesystem, Git MCPs built-in
 - **📊 Workflow Memory** - Auto-detects and captures repeated command patterns
 - **🔍 Local RAG** - Query your documents offline with ChromaDB
-- **📝 brain.md** - Human-readable async project knowledge base
+- **📝 brain.md Super-Prompt** - Personalized AI behavior that adapts to you
+- **📂 Full File Index** - System-wide file memory across all drives
 - **🎯 5-Node LangGraph** - Efficient routing with max 2 LLM passes
 
 ## 📋 Table of Contents
@@ -22,9 +24,10 @@ Kortex is a local-first, SLM-powered agentic operating layer for developers. It 
 - [Quick Start](#quick-start)
 - [Architecture](#architecture)
 - [Features in Detail](#features-in-detail)
+- [AI Personalities](#ai-personalities)
+- [File Index System](#file-index-system)
 - [CLI Usage](#cli-usage)
 - [API Documentation](#api-documentation)
-- [AI Personalities](#ai-personalities)
 - [Development](#development)
 - [Performance](#performance)
 - [License](#license)
@@ -418,7 +421,91 @@ kortex personality create mycustom \
   --tone "friendly and concise"
 ```
 
-## 🛠️ Development
+### brain.md Super-Prompt System
+
+KORTEX uses a powerful **brain.md** file as a super-prompt system. This file:
+- Defines your AI's personality traits and communication style
+- Stores your preferences (name, working hours, timezone)
+- Contains custom instructions that persist across sessions
+- Gets injected into every LLM call for consistent personalization
+
+**Location**: `data/brain.md`
+
+**Structure**:
+```markdown
+# KORTEX Brain File
+
+## User Profile
+<!-- KORTEX_USER_PREFS_START -->
+Name: Your Name
+Nickname: Boss
+Timezone: America/New_York
+Working Hours: 9:00 AM - 6:00 PM
+<!-- KORTEX_USER_PREFS_END -->
+
+## Personality Configuration
+<!-- KORTEX_PERSONALITY_START -->
+Personality: JARVIS
+Tone: Formal, witty, occasionally sarcastic
+Formality Level: 9/10
+Humor Level: 6/10
+<!-- KORTEX_PERSONALITY_END -->
+
+## Custom Instructions
+<!-- KORTEX_CUSTOM_START -->
+- Always explain code changes before making them
+- Prefer TypeScript over JavaScript
+- Use async/await instead of callbacks
+<!-- KORTEX_CUSTOM_END -->
+```
+
+**Edit via Web UI**: Navigate to `/personality` in the dashboard to use the visual editor.
+
+## 📂 File Index System
+
+KORTEX includes a powerful system-wide file index for "full file memory" across all drives.
+
+### Features
+
+- **Multi-drive scanning** - Index files across all connected drives (C:, D:, E:, etc.)
+- **Category classification** - Automatic categorization (code, documents, images, video, audio, archives, data)
+- **Fast search** - SQLite-powered instant search by name, extension, category, or date
+- **Duplicate detection** - SHA-256 content hashing for finding duplicate files
+- **Real-time updates** - Watchdog-based file watcher keeps index current
+
+### API Endpoints
+
+```bash
+# Start scanning all drives
+POST /api/files/scan/all
+
+# Scan specific directory
+POST /api/files/scan
+{ "path": "C:\\Users\\you\\Documents" }
+
+# Search files
+GET /api/files/search?query=report&extension=.pdf&category=document
+
+# Get file statistics
+GET /api/files/stats
+
+# Find recent files
+GET /api/files/recent?days=7
+
+# Find large files
+GET /api/files/large?min_size_mb=100
+```
+
+### Web UI
+
+Access the file browser at `/files` in the dashboard to:
+- Search across all indexed files
+- Filter by drive, category, extension, and date
+- View storage statistics
+- Start file scans
+- Find duplicate files
+
+
 
 ### Setup Development Environment
 

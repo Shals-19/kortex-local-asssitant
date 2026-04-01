@@ -1,0 +1,371 @@
+/**
+ * KORTEX Personality Editor Styles
+ */
+
+.personality-editor {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.editor-header {
+  text-align: center;
+  margin-bottom: 32px;
+}
+
+.editor-header h1 {
+  font-size: 2rem;
+  margin: 0 0 8px;
+  color: #f0f0f0;
+}
+
+.editor-header p {
+  color: #888;
+  margin: 0;
+}
+
+/* Loading */
+.loading {
+  text-align: center;
+  padding: 48px;
+  color: #888;
+}
+
+/* Save Message */
+.save-message {
+  padding: 12px 16px;
+  border-radius: 8px;
+  margin-bottom: 24px;
+  font-weight: 500;
+}
+
+.save-message.success {
+  background: rgba(46, 204, 113, 0.15);
+  color: #2ecc71;
+  border: 1px solid rgba(46, 204, 113, 0.3);
+}
+
+.save-message.error {
+  background: rgba(231, 76, 60, 0.15);
+  color: #e74c3c;
+  border: 1px solid rgba(231, 76, 60, 0.3);
+}
+
+/* Tab Navigation */
+.tab-nav {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid #333;
+  padding-bottom: 8px;
+}
+
+.tab-nav button {
+  background: transparent;
+  border: none;
+  padding: 12px 24px;
+  color: #888;
+  font-size: 1rem;
+  cursor: pointer;
+  border-radius: 8px 8px 0 0;
+  transition: all 0.2s;
+}
+
+.tab-nav button:hover {
+  color: #f0f0f0;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.tab-nav button.active {
+  color: #3498db;
+  background: rgba(52, 152, 219, 0.1);
+}
+
+/* Presets Section */
+.presets-section h2 {
+  margin: 0 0 24px;
+  color: #f0f0f0;
+}
+
+.presets-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 20px;
+}
+
+.preset-card {
+  background: #1e1e1e;
+  border: 2px solid #333;
+  border-radius: 12px;
+  padding: 20px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.preset-card:hover {
+  border-color: #555;
+  transform: translateY(-2px);
+}
+
+.preset-card.active {
+  border-color: #3498db;
+  box-shadow: 0 0 20px rgba(52, 152, 219, 0.2);
+}
+
+.preset-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.preset-header h3 {
+  margin: 0;
+  font-size: 1.2rem;
+  color: #f0f0f0;
+}
+
+.active-badge {
+  background: #3498db;
+  color: white;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.preset-description {
+  color: #aaa;
+  margin: 0 0 16px;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+/* Stats */
+.preset-stats {
+  margin-bottom: 16px;
+}
+
+.stat {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.stat label {
+  width: 70px;
+  font-size: 0.8rem;
+  color: #888;
+}
+
+.stat-bar {
+  flex: 1;
+  height: 6px;
+  background: #333;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.stat-fill {
+  height: 100%;
+  background: #3498db;
+  border-radius: 3px;
+  transition: width 0.3s;
+}
+
+.stat-fill.humor {
+  background: #f39c12;
+}
+
+.stat-fill.verbosity {
+  background: #9b59b6;
+}
+
+.stat span {
+  width: 40px;
+  font-size: 0.8rem;
+  color: #888;
+  text-align: right;
+}
+
+/* Traits */
+.preset-traits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.trait-tag {
+  background: rgba(52, 152, 219, 0.15);
+  color: #3498db;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 0.75rem;
+}
+
+/* Example */
+.preset-example {
+  background: #161616;
+  border-radius: 8px;
+  padding: 12px;
+  font-size: 0.85rem;
+}
+
+.preset-example strong {
+  color: #888;
+  display: block;
+  margin-bottom: 4px;
+}
+
+.preset-example p {
+  margin: 0;
+  color: #ccc;
+  font-style: italic;
+}
+
+/* Customize Section */
+.customize-section h2 {
+  margin: 0 0 24px;
+  color: #f0f0f0;
+}
+
+.preferences-form {
+  max-width: 600px;
+}
+
+.form-group {
+  margin-bottom: 20px;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: 8px;
+  color: #aaa;
+  font-size: 0.9rem;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+  width: 100%;
+  padding: 12px 16px;
+  background: #1e1e1e;
+  border: 1px solid #333;
+  border-radius: 8px;
+  color: #f0f0f0;
+  font-size: 1rem;
+  transition: border-color 0.2s;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+  outline: none;
+  border-color: #3498db;
+}
+
+.form-group input::placeholder {
+  color: #666;
+}
+
+/* Form Actions */
+.form-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.save-btn {
+  background: #3498db;
+  color: white;
+  border: none;
+  padding: 12px 24px;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.save-btn:hover:not(:disabled) {
+  background: #2980b9;
+}
+
+.save-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.reset-btn {
+  background: transparent;
+  color: #e74c3c;
+  border: 1px solid #e74c3c;
+  padding: 12px 24px;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.reset-btn:hover:not(:disabled) {
+  background: rgba(231, 76, 60, 0.1);
+}
+
+.reset-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Brain Section */
+.brain-section h2 {
+  margin: 0 0 12px;
+  color: #f0f0f0;
+}
+
+.brain-help {
+  color: #888;
+  margin: 0 0 16px;
+  font-size: 0.9rem;
+}
+
+.brain-editor {
+  width: 100%;
+  min-height: 500px;
+  padding: 16px;
+  background: #161616;
+  border: 1px solid #333;
+  border-radius: 8px;
+  color: #f0f0f0;
+  font-family: 'Fira Code', 'Monaco', monospace;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.brain-editor:focus {
+  outline: none;
+  border-color: #3498db;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .personality-editor {
+    padding: 16px;
+  }
+
+  .presets-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .tab-nav {
+    flex-wrap: wrap;
+  }
+
+  .tab-nav button {
+    flex: 1;
+    min-width: 100px;
+  }
+}

@@ -10,6 +10,8 @@ import logging
 
 from kortex.storage.database import init_database, close_database
 from kortex.api.routes import router
+from kortex.api.file_routes import router as file_router
+from kortex.api.personality_routes import router as personality_router
 from kortex.api.websocket import websocket_endpoint
 
 logging.basicConfig(level=logging.INFO)
@@ -79,6 +81,8 @@ app.add_middleware(
 
 # Include API routes
 app.include_router(router)
+app.include_router(file_router)
+app.include_router(personality_router)
 
 # WebSocket endpoint
 app.add_api_websocket_route("/ws/events", websocket_endpoint)

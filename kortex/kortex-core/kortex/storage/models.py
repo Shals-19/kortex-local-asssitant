@@ -396,3 +396,114 @@ class Personality(Base):
         ),
         Index("ix_personalities_is_preset", "is_preset"),
     )
+
+
+class IndexedFile(Base):
+    """
+    Global file index table - indexed files from ALL drives for full memory.
+    This is the "file memory" that lets KORTEX know about all files on the system.
+    """
+    __tablename__ = "indexed_files"
+    
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=generate_uuid
+    )
+    # File identification
+    filepath: Mapped[str] = mapped_column(String(2048), nullable=False, unique=True)
+    filename: Mapped[str] = mapped_column(String(512), nullable=False)
+    extension: Mapped[str] = mapped_column(String(50), nullable=False, default="")
+    
+    # File metadata
+    drive: Mapped[str] = mapped_column(
+        String(10), nullable=False,
+        comment="Drive letter (C:, D:, etc.) or mount point"
+    )
+    parent_dir: Mapped[str] = mapped_column(String(2048), nullable=False)
+    size_bytes: Mapped[int] = mapped_column(Integer, default=0)
+    
+    # Timestamps
+    file_created: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    file_modified: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    indexed_at: Mapped[datetime] = mapped_column(DateTime, default=func.now())
+    last_seen: Mapped[datetime] = mapped_column(
+        DateTime, default=func.now(), onupdate=func.now()
+    )
+    
+    # Content identification
+    content_hash: Mapped[Optional[str]] = mapped_column(
+        String(64), nullable=True,
+        comment="SHA-256 hash of file content (for duplicates/changes)"
+    )
+    mime_type: Mapped[Optional[str]] = mapped_column(String(128), nullable=True)
+    
+    # Categorization
+    file_category: Mapped[str] = mapped_column(
+        String(50), default="other",
+        comment="code, document, image, video, audio, archive, data, config, other"
+    )
+    is_hidden: Mapped[bool] = mapped_column(Boolean, default=False)
+    is_system: Mapped[bool] = mapped_column(Boolean, default=False)
+    
+    # Status tracking
+    exists: Mapped[bool] = mapped_column(
+        Boolean, default=True,
+        comment="False if file was deleted but we keep the record"
+    )
+    scan_error: Mapped[Optional[str]] = mapped_column(
+        Text, nullable=True,
+        comment="Error message if file couldn't be fully indexed"
+    )
+    
+    # Optional metadata (JSON)
+    metadata: Mapped[Optional[str]] = mapped_column(
+        Text, nullable=True,
+        comment="JSON: extra metadata like image dimensions, audio duration, etc."
+    )
+    
+    __table_args__ = (
+        # Performance indexes for common queries
+        Index("ix_indexed_files_filename", "filename"),
+        Index("ix_indexed_files_extension", "extension"),
+        Index("ix_indexed_files_drive", "drive"),
+        Index("ix_indexed_files_parent_dir", "parent_dir"),
+        Index("ix_indexed_files_file_category", "file_category"),
+        Index("ix_indexed_files_size_bytes", "size_bytes"),
+        Index("ix_indexed_files_file_modified", "file_modified"),
+        Index("ix_indexed_files_exists", "exists"),
+        Index("ix_indexed_files_content_hash", "content_hash"),
+        # Composite indexes for common search patterns
+        Index("ix_indexed_files_drive_category", "drive", "file_category"),
+        Index("ix_indexed_files_ext_category", "extension", "file_category"),
+    )
+
+
+class FileScanJob(Base):
+    """
+    Track file scanning jobs for drives/directories.
+    """
+    __tablename__ = "file_scan_jobs"
+    
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=generate_uuid
+    )
+    target_path: Mapped[str] = mapped_column(
+        String(2048), nullable=False,
+        comment="Drive letter or directory path being scanned"
+    )
+    status: Mapped[str] = mapped_column(
+        String(20), default="pending",
+        comment="pending, running, completed, failed, cancelled"
+    )
+    files_found: Mapped[int] = mapped_column(Integer, default=0)
+    files_indexed: Mapped[int] = mapped_column(Integer, default=0)
+    files_skipped: Mapped[int] = mapped_column(Integer, default=0)
+    errors_count: Mapped[int] = mapped_column(Integer, default=0)
+    started_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    completed_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=func.now())
+    error_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    
+    __table_args__ = (
+        Index("ix_file_scan_jobs_status", "status"),
+        Index("ix_file_scan_jobs_target_path", "target_path"),
+    )

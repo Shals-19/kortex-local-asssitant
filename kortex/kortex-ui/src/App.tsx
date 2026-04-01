@@ -9,6 +9,8 @@ import { Decisions } from './pages/Decisions'
 import { Tasks } from './pages/Tasks'
 import { Audit } from './pages/Audit'
 import { Settings } from './pages/Settings'
+import PersonalityEditor from './components/PersonalityEditor'
+import FileBrowser from './components/FileBrowser'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -34,6 +36,8 @@ export function App() {
             <Route path="tasks" element={<Tasks />} />
             <Route path="audit" element={<Audit />} />
             <Route path="settings" element={<Settings />} />
+            <Route path="personality" element={<PersonalityEditor />} />
+            <Route path="files" element={<FileBrowser />} />
           </Route>
         </Routes>
       </BrowserRouter>

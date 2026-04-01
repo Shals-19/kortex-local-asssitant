@@ -30,6 +30,8 @@ from .models import (
     UndoOperation,
     AuditLog,
     Personality,
+    IndexedFile,
+    FileScanJob,
 )
 from .crud import (
     RestrictDeleteError,
@@ -44,6 +46,8 @@ from .crud import (
     PersonalityCRUD,
 )
 from .chroma import ChromaClient, chroma_client
+from .file_index import FileIndexer, FileSearcher
+from .file_watcher import FileWatcher, get_file_watcher, start_file_watcher, stop_file_watcher
 
 __all__ = [
     # Legacy personality system
@@ -53,7 +57,7 @@ __all__ = [
     'format_response',
     'get_time_of_day',
     'BrainWriter',
-    'BrainReader',  # <- ADDED
+    'BrainReader',
     # Database
     'get_engine',
     'get_session_factory',
@@ -71,6 +75,8 @@ __all__ = [
     'UndoOperation',
     'AuditLog',
     'Personality',
+    'IndexedFile',
+    'FileScanJob',
     # CRUD
     'RestrictDeleteError',
     'ProjectCRUD',
@@ -85,4 +91,11 @@ __all__ = [
     # ChromaDB
     'ChromaClient',
     'chroma_client',
+    # File Index
+    'FileIndexer',
+    'FileSearcher',
+    'FileWatcher',
+    'get_file_watcher',
+    'start_file_watcher',
+    'stop_file_watcher',
 ]
