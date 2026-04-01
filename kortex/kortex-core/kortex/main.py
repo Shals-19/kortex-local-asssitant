@@ -95,6 +95,17 @@ async def root():
     }
 
 
+@app.get("/health")
+async def health():
+    """Health check endpoint for Docker healthcheck."""
+    global ollama_client
+    return {
+        "status": "healthy",
+        "ollama_connected": ollama_client is not None,
+        "version": "0.1.0"
+    }
+
+
 def get_ollama_client():
     """Get the global Ollama client instance."""
     return ollama_client
