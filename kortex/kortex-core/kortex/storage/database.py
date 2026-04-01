@@ -92,7 +92,7 @@ def get_session_factory(engine: AsyncEngine) -> async_sessionmaker[AsyncSession]
 
 
 @asynccontextmanager
-async def get_session(
+async def _get_session_with_factory(
     session_factory: async_sessionmaker[AsyncSession],
 ) -> AsyncGenerator[AsyncSession, None]:
     """
@@ -115,7 +115,7 @@ async def get_session(
         await session.close()
 
 
-async def init_database(engine: AsyncEngine) -> None:
+async def _init_db_schema(engine: AsyncEngine) -> None:
     """
     Initialize the database schema.
     Creates all tables if they don't exist.
@@ -237,7 +237,7 @@ class DatabaseManager:
         Args:
             seed_personalities: Whether to seed default personality presets
         """
-        await init_database(self.engine)
+        await _init_db_schema(self.engine)
         
         if seed_personalities:
             async with self.get_session() as session:
@@ -246,7 +246,7 @@ class DatabaseManager:
     @asynccontextmanager
     async def get_session(self) -> AsyncGenerator[AsyncSession, None]:
         """Get a database session."""
-        async with get_session(self.session_factory) as session:
+        async with _get_session_with_factory(self.session_factory) as session:
             yield session
     
     async def close(self) -> None:
