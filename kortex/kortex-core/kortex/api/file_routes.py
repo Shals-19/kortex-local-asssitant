@@ -348,3 +348,158 @@ async def get_available_drives():
         indexer = FileIndexer(session)
         drives = await indexer.get_available_drives()
         return {"drives": drives}
+
+
+# ======================== Everything Integration (Fast Search) ========================
+
+@router.get("/everything/status")
+async def get_everything_status():
+    """
+    Check if Everything search engine is available.
+    Everything is the OPTIMAL solution for Windows - 100-1000x faster than os.walk.
+    """
+    from ..storage.everything_client import is_everything_available, get_everything_client
+    
+    available = await is_everything_available()
+    client = await get_everything_client()
+    
+    return {
+        "available": available,
+        "http_mode": client._http_available,
+        "sdk_mode": client._sdk_available,
+        "recommendation": (
+            "Everything is active! Using instant NTFS MFT search."
+            if available else
+            "Install Everything from https://www.voidtools.com/ and enable HTTP Server for instant search."
+        )
+    }
+
+
+@router.get("/everything/search")
+async def everything_search(
+    query: str = Query("", description="Search query (Everything syntax supported)"),
+    ext: Optional[str] = Query(None, description="Filter by extension(s), e.g., 'py' or 'py;js;ts'"),
+    path: Optional[str] = Query(None, description="Filter by path prefix"),
+    max_results: int = Query(100, le=1000),
+    sort: str = Query("date_modified", description="Sort by: name, path, size, date_modified, date_created"),
+    file_only: bool = Query(False, description="Only return files"),
+    folder_only: bool = Query(False, description="Only return folders"),
+):
+    """
+    Fast file search using Everything (if available).
+    Falls back to SQLite index if Everything is not installed.
+    
+    Everything search syntax examples:
+    - `report` - files containing 'report'
+    - `*.py` - all Python files
+    - `ext:py;js` - Python and JavaScript files
+    - `size:>10mb` - files larger than 10MB
+    - `dm:today` - modified today
+    - `path:C:\\Projects` - in specific path
+    """
+    from ..storage.everything_client import is_everything_available, get_everything_client
+    
+    if await is_everything_available():
+        client = await get_everything_client()
+        results = await client.search(
+            query=query,
+            max_results=max_results,
+            sort_by=sort,
+            ext=ext,
+            path_filter=path,
+            file_only=file_only,
+            folder_only=folder_only,
+        )
+        return {
+            "source": "everything",
+            "count": len(results),
+            "results": results
+        }
+    else:
+        # Fallback to SQLite index
+        async with get_session() as session:
+            searcher = FileSearcher(session)
+            files = await searcher.search(
+                query=query if query else None,
+                extension=f".{ext}" if ext and not ext.startswith('.') else ext,
+                limit=max_results
+            )
+            return {
+                "source": "sqlite_index",
+                "count": len(files),
+                "results": [
+                    {
+                        "name": f.filename,
+                        "path": f.parent_dir,
+                        "full_path": f.filepath,
+                        "size": f.size_bytes,
+                        "date_modified": f.file_modified.isoformat() if f.file_modified else None,
+                    }
+                    for f in files
+                ]
+            }
+
+
+@router.get("/everything/code")
+async def search_code_files(
+    query: str = Query("", description="Search query"),
+    max_results: int = Query(100, le=500)
+):
+    """Search for code files (py, js, ts, java, c, cpp, go, rs, etc.)."""
+    from ..storage.everything_client import is_everything_available, get_everything_client
+    
+    if await is_everything_available():
+        client = await get_everything_client()
+        results = await client.search_code_files(query, max_results)
+        return {"source": "everything", "count": len(results), "results": results}
+    else:
+        return {"source": "sqlite_index", "count": 0, "results": [], "note": "Install Everything for instant search"}
+
+
+@router.get("/everything/recent")
+async def search_recent_files(
+    days: int = Query(7, le=365, description="Files modified within N days"),
+    max_results: int = Query(100, le=500)
+):
+    """Search for recently modified files."""
+    from ..storage.everything_client import is_everything_available, get_everything_client
+    
+    if await is_everything_available():
+        client = await get_everything_client()
+        results = await client.search_recent(days, max_results)
+        return {"source": "everything", "count": len(results), "results": results}
+    else:
+        # Fallback to SQLite
+        async with get_session() as session:
+            searcher = FileSearcher(session)
+            files = await searcher.find_recent(days=days, limit=max_results)
+            return {
+                "source": "sqlite_index",
+                "count": len(files),
+                "results": [
+                    {
+                        "name": f.filename,
+                        "path": f.parent_dir,
+                        "full_path": f.filepath,
+                        "size": f.size_bytes,
+                        "date_modified": f.file_modified.isoformat() if f.file_modified else None,
+                    }
+                    for f in files
+                ]
+            }
+
+
+@router.get("/everything/large")
+async def search_large_files_everything(
+    min_mb: int = Query(100, description="Minimum size in MB"),
+    max_results: int = Query(100, le=500)
+):
+    """Search for large files using Everything."""
+    from ..storage.everything_client import is_everything_available, get_everything_client
+    
+    if await is_everything_available():
+        client = await get_everything_client()
+        results = await client.search_large_files(min_mb, max_results)
+        return {"source": "everything", "count": len(results), "results": results}
+    else:
+        return {"source": "sqlite_index", "count": 0, "results": [], "note": "Install Everything for instant search"}

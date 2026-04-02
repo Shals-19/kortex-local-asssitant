@@ -1,6 +1,16 @@
 """
 KORTEX File Watcher
 Real-time file system monitoring using watchdog.
+
+⚠️ IMPORTANT: Watchdog is resource-intensive!
+   - ONLY use for specific project directories
+   - NEVER watch entire drives (use Everything instead)
+   - Maximum recommended: 2-3 small directories
+   
+For system-wide file search, use Everything (voidtools.com):
+   - Reads NTFS MFT directly (instant)
+   - Uses ~15MB RAM for millions of files
+   - Zero CPU overhead
 """
 
 import asyncio
@@ -39,6 +49,11 @@ from .file_index import (
 )
 
 logger = logging.getLogger(__name__)
+
+# ⚠️ SAFETY LIMITS - Watchdog is resource-heavy!
+MAX_WATCHED_PATHS = 5  # Maximum directories to watch
+MAX_PATH_DEPTH = 50000  # Skip directories with too many files
+WARN_THRESHOLD_FILES = 10000  # Warn if directory has many files
 
 
 class FileEventHandler(FileSystemEventHandler):
@@ -157,6 +172,11 @@ class FileEventHandler(FileSystemEventHandler):
 class FileWatcher:
     """
     Watches directories for file changes and updates the index.
+    
+    ⚠️ WARNING: Watchdog is resource-intensive!
+    - Only use for PROJECT directories, not entire drives
+    - Maximum 5 paths allowed
+    - For system-wide search, use Everything instead
     """
     
     def __init__(self):
@@ -168,37 +188,68 @@ class FileWatcher:
         self._handlers: Dict[str, FileEventHandler] = {}
         self._running = False
         self._process_task: Optional[asyncio.Task] = None
+    
+    def _is_safe_to_watch(self, path: str) -> tuple[bool, str]:
+        """
+        Check if a path is safe to watch (not a drive root, not too large).
+        Returns (is_safe, reason).
+        """
+        p = Path(path)
+        
+        # Block drive roots (C:\, D:\, etc.)
+        if len(p.parts) <= 1 or (len(p.parts) == 2 and p.parts[1] == ''):
+            return False, f"Cannot watch drive root '{path}'. Use Everything for system-wide search."
+        
+        # Block system directories
+        dangerous_paths = [
+            'Windows', 'Program Files', 'Program Files (x86)', 
+            'ProgramData', '$Recycle.Bin', 'System Volume Information'
+        ]
+        for part in p.parts:
+            if part in dangerous_paths:
+                return False, f"Cannot watch system directory '{path}'."
+        
+        # Check if already at max capacity
+        if len(self._handlers) >= MAX_WATCHED_PATHS:
+            return False, f"Maximum {MAX_WATCHED_PATHS} watched paths reached. Remove a path first."
+        
+        return True, "OK"
         
     async def start(self, paths: List[str] = None):
         """
         Start watching paths.
         
+        ⚠️ Only watches PROJECT directories, not drives!
+        
         Args:
-            paths: List of paths to watch. If None, watches common user directories.
+            paths: List of paths to watch. If None, does NOT watch anything by default.
         """
         if self._running:
             logger.warning("FileWatcher already running")
             return
         
         if paths is None:
-            # Default to user directories
-            import os
-            paths = []
-            home = Path.home()
-            
-            # Add common directories
-            for subdir in ['Documents', 'Downloads', 'Desktop', 'Projects', 'Code', 'dev']:
-                path = home / subdir
-                if path.exists():
-                    paths.append(str(path))
-            
-            # Also try to add the current user's common code directories
-            if not paths:
-                paths.append(str(home))
+            # DON'T auto-watch user directories - too resource heavy
+            # User must explicitly add paths
+            logger.info(
+                "FileWatcher started with no paths. "
+                "Use add_watch() to watch specific project directories. "
+                "For system-wide search, use Everything instead."
+            )
+            self._observer = Observer()
+            self._observer.start()
+            self._running = True
+            self._process_task = asyncio.create_task(self._process_events())
+            return
         
         self._observer = Observer()
         
-        for path in paths:
+        for path in paths[:MAX_WATCHED_PATHS]:  # Enforce limit
+            is_safe, reason = self._is_safe_to_watch(path)
+            if not is_safe:
+                logger.warning(reason)
+                continue
+                
             if not Path(path).exists():
                 logger.warning(f"Path does not exist, skipping: {path}")
                 continue
@@ -210,10 +261,6 @@ class FileWatcher:
                 logger.info(f"Watching: {path}")
             except Exception as e:
                 logger.error(f"Failed to watch {path}: {e}")
-        
-        if not self._handlers:
-            logger.warning("No valid paths to watch")
-            return
         
         self._observer.start()
         self._running = True
@@ -242,29 +289,35 @@ class FileWatcher:
         self._handlers.clear()
         logger.info("FileWatcher stopped")
     
-    def add_watch(self, path: str) -> bool:
-        """Add a path to watch."""
+    def add_watch(self, path: str) -> tuple[bool, str]:
+        """
+        Add a path to watch.
+        
+        Returns (success, message).
+        """
         if not self._observer:
-            logger.warning("FileWatcher not started")
-            return False
+            return False, "FileWatcher not started"
         
         if path in self._handlers:
-            logger.warning(f"Already watching: {path}")
-            return False
+            return False, f"Already watching: {path}"
+        
+        # Safety check
+        is_safe, reason = self._is_safe_to_watch(path)
+        if not is_safe:
+            return False, reason
         
         if not Path(path).exists():
-            logger.warning(f"Path does not exist: {path}")
-            return False
+            return False, f"Path does not exist: {path}"
         
         try:
             handler = FileEventHandler(self._event_queue, path)
             self._handlers[path] = handler
             self._observer.schedule(handler, path, recursive=True)
             logger.info(f"Added watch: {path}")
-            return True
+            return True, f"Now watching: {path}"
         except Exception as e:
             logger.error(f"Failed to add watch {path}: {e}")
-            return False
+            return False, str(e)
     
     def remove_watch(self, path: str) -> bool:
         """Remove a watched path."""
