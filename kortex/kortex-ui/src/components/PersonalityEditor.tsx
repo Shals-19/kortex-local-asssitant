@@ -56,7 +56,6 @@ export default function PersonalityEditor() {
     technical_level: 'intermediate',
     primary_language: 'English',
   });
-  const [customInstructions, setCustomInstructions] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [activeTab, setActiveTab] = useState<'presets' | 'customize' | 'brain'>('presets');
@@ -71,8 +70,10 @@ export default function PersonalityEditor() {
           fetch(`${API_BASE}/api/personality/brain`),
         ]);
 
+        let presetsData: Record<string, PersonalityPreset> = {};
+
         if (presetsRes.ok) {
-          const presetsData = await presetsRes.json();
+          presetsData = await presetsRes.json();
           setPresets(presetsData);
         }
 
@@ -92,7 +93,7 @@ export default function PersonalityEditor() {
           // Try to detect active preset
           if (brainData.custom_personality) {
             const content = brainData.custom_personality.toLowerCase();
-            for (const key of Object.keys(presetsData || {})) {
+            for (const key of Object.keys(presetsData)) {
               if (content.includes(key) || content.includes(presetsData[key]?.name?.toLowerCase() || '')) {
                 setActivePreset(key);
                 break;

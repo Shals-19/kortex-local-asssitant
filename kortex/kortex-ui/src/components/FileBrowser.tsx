@@ -80,11 +80,11 @@ export default function FileBrowser() {
   const [query, setQuery] = useState('');
   const [selectedDrive, setSelectedDrive] = useState<string>('');
   const [selectedCategory, setSelectedCategory] = useState<string>('');
-  const [selectedExtension, setSelectedExtension] = useState<string>('');
+  const [selectedExtension] = useState<string>('');
   const [daysAgo, setDaysAgo] = useState<number>(0);
   
   // View mode
-  const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
+  const [viewMode] = useState<'list' | 'grid'>('list');
   const [activeTab, setActiveTab] = useState<'browse' | 'stats' | 'scan'>('browse');
 
   // Fetch initial data

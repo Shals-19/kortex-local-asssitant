@@ -455,7 +455,7 @@ class IndexedFile(Base):
     )
     
     # Optional metadata (JSON)
-    metadata: Mapped[Optional[str]] = mapped_column(
+    file_metadata: Mapped[Optional[str]] = mapped_column(
         Text, nullable=True,
         comment="JSON: extra metadata like image dimensions, audio duration, etc."
     )
