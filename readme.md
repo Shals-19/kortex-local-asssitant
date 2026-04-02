@@ -104,3 +104,11 @@ Changes take effect immediately on next request.
 - ⚠️ Needs personality customization UI
 
 See `KORTEX_PLAN.md` for full architecture documentation.
+
+
+To Enable Everything:
+
+ 1. Install from https://www.voidtools.com/ (https://www.voidtools.com/)
+ 2. Enable HTTP Server: Tools > Options > HTTP Server > Enable (port 8980)
+ 3. Keep Everything running in background
+ 4. KORTEX will auto-detect and use it

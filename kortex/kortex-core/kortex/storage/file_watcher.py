@@ -2,17 +2,11 @@
 KORTEX File Watcher
 Real-time file system monitoring using watchdog.
 
-⚠️ IMPORTANT: Watchdog is resource-intensive!
-   - ONLY use for specific project directories
-   - NEVER watch entire drives (use Everything instead)
-   - Maximum recommended: 2-3 small directories
-   
-For system-wide file search, use Everything (voidtools.com):
-   - Reads NTFS MFT directly (instant)
-   - Uses ~15MB RAM for millions of files
-   - Zero CPU overhead
+⚠️ NOTE: Watchdog can be resource-intensive on large directories.
+   For system-wide file search, consider using Everything (voidtools.com).
 """
 
+import os
 import asyncio
 import logging
 from pathlib import Path
@@ -50,10 +44,9 @@ from .file_index import (
 
 logger = logging.getLogger(__name__)
 
-# ⚠️ SAFETY LIMITS - Watchdog is resource-heavy!
-MAX_WATCHED_PATHS = 5  # Maximum directories to watch
-MAX_PATH_DEPTH = 50000  # Skip directories with too many files
-WARN_THRESHOLD_FILES = 10000  # Warn if directory has many files
+# Configuration - can be overridden via environment or settings
+MAX_WATCHED_PATHS = int(os.environ.get('KORTEX_MAX_WATCH_PATHS', 10))
+ALLOW_ROOT_WATCH = os.environ.get('KORTEX_ALLOW_ROOT_WATCH', 'true').lower() == 'true'
 
 
 class FileEventHandler(FileSystemEventHandler):
@@ -179,7 +172,14 @@ class FileWatcher:
     - For system-wide search, use Everything instead
     """
     
-    def __init__(self):
+    def __init__(self, allow_root_watch: bool = None):
+        """
+        Initialize FileWatcher.
+        
+        Args:
+            allow_root_watch: Allow watching drive roots. 
+                              Defaults to KORTEX_ALLOW_ROOT_WATCH env var (true by default).
+        """
         if not WATCHDOG_AVAILABLE:
             raise RuntimeError("watchdog library not installed. Run: pip install watchdog")
         
@@ -188,54 +188,59 @@ class FileWatcher:
         self._handlers: Dict[str, FileEventHandler] = {}
         self._running = False
         self._process_task: Optional[asyncio.Task] = None
+        self._allow_root_watch = allow_root_watch if allow_root_watch is not None else ALLOW_ROOT_WATCH
     
-    def _is_safe_to_watch(self, path: str) -> tuple[bool, str]:
+    def _is_safe_to_watch(self, path: str, force: bool = False) -> tuple[bool, str]:
         """
-        Check if a path is safe to watch (not a drive root, not too large).
+        Check if a path is safe to watch.
         Returns (is_safe, reason).
+        
+        Args:
+            path: Path to check
+            force: If True, skip safety checks (user explicitly wants this)
         """
         p = Path(path)
         
-        # Block drive roots (C:\, D:\, etc.)
-        if len(p.parts) <= 1 or (len(p.parts) == 2 and p.parts[1] == ''):
-            return False, f"Cannot watch drive root '{path}'. Use Everything for system-wide search."
+        # Check drive roots - warn but allow if configured
+        is_root = len(p.parts) <= 1 or (len(p.parts) == 2 and p.parts[1] == '')
+        if is_root:
+            if force or self._allow_root_watch:
+                logger.warning(f"Watching drive root '{path}' - this may use significant resources")
+                return True, f"Watching root (resource warning)"
+            else:
+                return False, f"Root watching disabled. Set KORTEX_ALLOW_ROOT_WATCH=true or use force=True."
         
-        # Block system directories
-        dangerous_paths = [
-            'Windows', 'Program Files', 'Program Files (x86)', 
-            'ProgramData', '$Recycle.Bin', 'System Volume Information'
-        ]
+        # Warn about system directories but allow if forced
+        system_paths = ['Windows', 'Program Files', 'Program Files (x86)', 
+                       'ProgramData', '$Recycle.Bin', 'System Volume Information']
         for part in p.parts:
-            if part in dangerous_paths:
-                return False, f"Cannot watch system directory '{path}'."
+            if part in system_paths:
+                if force:
+                    logger.warning(f"Watching system directory '{path}'")
+                    return True, "Watching system directory (forced)"
+                else:
+                    return False, f"System directory '{part}'. Use force=True to override."
         
-        # Check if already at max capacity
+        # Check capacity
         if len(self._handlers) >= MAX_WATCHED_PATHS:
-            return False, f"Maximum {MAX_WATCHED_PATHS} watched paths reached. Remove a path first."
+            return False, f"Maximum {MAX_WATCHED_PATHS} watched paths reached. Set KORTEX_MAX_WATCH_PATHS to increase."
         
         return True, "OK"
         
-    async def start(self, paths: List[str] = None):
+    async def start(self, paths: List[str] = None, force: bool = False):
         """
         Start watching paths.
         
-        ⚠️ Only watches PROJECT directories, not drives!
-        
         Args:
-            paths: List of paths to watch. If None, does NOT watch anything by default.
+            paths: List of paths to watch. If None, starts with no paths (add later).
+            force: If True, allow watching any path including roots and system dirs.
         """
         if self._running:
             logger.warning("FileWatcher already running")
             return
         
         if paths is None:
-            # DON'T auto-watch user directories - too resource heavy
-            # User must explicitly add paths
-            logger.info(
-                "FileWatcher started with no paths. "
-                "Use add_watch() to watch specific project directories. "
-                "For system-wide search, use Everything instead."
-            )
+            logger.info("FileWatcher started with no paths. Use add_watch() to add directories.")
             self._observer = Observer()
             self._observer.start()
             self._running = True
@@ -244,10 +249,10 @@ class FileWatcher:
         
         self._observer = Observer()
         
-        for path in paths[:MAX_WATCHED_PATHS]:  # Enforce limit
-            is_safe, reason = self._is_safe_to_watch(path)
+        for path in paths:
+            is_safe, reason = self._is_safe_to_watch(path, force=force)
             if not is_safe:
-                logger.warning(reason)
+                logger.warning(f"Skipping {path}: {reason}")
                 continue
                 
             if not Path(path).exists():
@@ -289,10 +294,14 @@ class FileWatcher:
         self._handlers.clear()
         logger.info("FileWatcher stopped")
     
-    def add_watch(self, path: str) -> tuple[bool, str]:
+    def add_watch(self, path: str, force: bool = False) -> tuple[bool, str]:
         """
         Add a path to watch.
         
+        Args:
+            path: Directory path to watch
+            force: If True, allow roots and system directories
+            
         Returns (success, message).
         """
         if not self._observer:
@@ -302,7 +311,7 @@ class FileWatcher:
             return False, f"Already watching: {path}"
         
         # Safety check
-        is_safe, reason = self._is_safe_to_watch(path)
+        is_safe, reason = self._is_safe_to_watch(path, force=force)
         if not is_safe:
             return False, reason
         
