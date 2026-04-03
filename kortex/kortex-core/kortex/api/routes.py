@@ -420,6 +420,47 @@ async def create_workflow(
     }
 
 
+@router.post("/workflows", response_model=WorkflowResponse, status_code=201, tags=["Workflows"])
+async def create_global_workflow(
+    workflow: WorkflowCreate,
+    db=Depends(get_db),
+    undo_stack=Depends(get_undo_stack),
+):
+    """Create a new global workflow."""
+    steps_data = [step.model_dump() for step in workflow.steps] if workflow.steps else []
+    created = await crud.create_workflow(
+        db,
+        project_id=None,
+        name=workflow.name,
+        description=workflow.description,
+        steps=steps_data,
+        is_global=True,
+        run_count=0,
+    )
+    parsed_steps = []
+    if isinstance(created.steps, str):
+        try:
+            parsed_steps = json.loads(created.steps)
+        except Exception:
+            parsed_steps = []
+    elif isinstance(created.steps, list):
+        parsed_steps = created.steps
+
+    return {
+        "id": created.id,
+        "project_id": created.project_id or "00000000-0000-0000-0000-000000000000",
+        "name": created.name,
+        "description": created.description,
+        "trigger": workflow.trigger or "manual",
+        "steps": parsed_steps,
+        "status": "idle",
+        "last_run_at": None,
+        "metadata": {"is_global": created.is_global, "run_count": created.run_count},
+        "created_at": created.created_at,
+        "updated_at": created.updated_at,
+    }
+
+
 @router.post("/workflows/{workflow_id}/run", response_model=WorkflowRunResponse, tags=["Workflows"])
 async def run_workflow(
     workflow_id: UUID,
