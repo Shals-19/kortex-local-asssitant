@@ -40,7 +40,7 @@ interface UserPreferences {
   primary_language: string;
 }
 
-const API_BASE = 'http://localhost:8420';
+//const API_BASE = 'http://localhost:8420';
 
 export default function PersonalityEditor() {
   // State
@@ -66,8 +66,8 @@ export default function PersonalityEditor() {
     const fetchData = async () => {
       try {
         const [presetsRes, brainRes] = await Promise.all([
-          fetch(`${API_BASE}/api/personality/presets`),
-          fetch(`${API_BASE}/api/personality/brain`),
+          fetch(`/api/personality/presets`),
+          fetch(`/api/personality/brain`),
         ]);
 
         let presetsData: Record<string, PersonalityPreset> = {};
@@ -117,7 +117,7 @@ export default function PersonalityEditor() {
     setSaveMessage(null);
     
     try {
-      const res = await fetch(`${API_BASE}/api/personality/brain/apply-preset/${presetId}`, {
+      const res = await fetch(`/api/personality/brain/apply-preset/${presetId}`, {
         method: 'POST',
       });
 
@@ -127,7 +127,7 @@ export default function PersonalityEditor() {
         setSaveMessage({ type: 'success', text: `${data.name} personality activated!` });
         
         // Refresh brain content
-        const brainRes = await fetch(`${API_BASE}/api/personality/brain`);
+        const brainRes = await fetch(`/api/personality/brain`);
         if (brainRes.ok) {
           setBrainContent(await brainRes.json());
         }
@@ -147,7 +147,7 @@ export default function PersonalityEditor() {
     setSaveMessage(null);
 
     try {
-      const res = await fetch(`${API_BASE}/api/personality/brain/preferences`, {
+      const res = await fetch(`/api/personality/brain/preferences`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(preferences),
@@ -173,7 +173,7 @@ export default function PersonalityEditor() {
     setSaveMessage(null);
 
     try {
-      const res = await fetch(`${API_BASE}/api/personality/brain`, {
+      const res = await fetch(`/api/personality/brain`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ content: brainContent.raw_content }),
@@ -199,14 +199,14 @@ export default function PersonalityEditor() {
 
     setIsSaving(true);
     try {
-      const res = await fetch(`${API_BASE}/api/personality/brain/reset`, {
+      const res = await fetch(`/api/personality/brain/reset`, {
         method: 'POST',
       });
 
       if (res.ok) {
         setSaveMessage({ type: 'success', text: 'Brain file reset to default!' });
         // Refresh brain content
-        const brainRes = await fetch(`${API_BASE}/api/personality/brain`);
+        const brainRes = await fetch(`/api/personality/brain`);
         if (brainRes.ok) {
           setBrainContent(await brainRes.json());
         }

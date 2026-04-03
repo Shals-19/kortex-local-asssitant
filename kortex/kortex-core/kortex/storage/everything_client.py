@@ -24,7 +24,8 @@ import json
 logger = logging.getLogger(__name__)
 
 # Everything HTTP API (if HTTP server is enabled)
-EVERYTHING_HTTP_URL = "http://localhost:8980"
+# Use host.docker.internal to reach the host's Windows Everything instance
+EVERYTHING_HTTP_URL = "http://host.docker.internal:8980"
 
 # Everything SDK paths
 EVERYTHING_SDK_PATHS = [

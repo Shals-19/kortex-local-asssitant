@@ -41,8 +41,18 @@ export function ProjectCard({ project }: { project: Project }) {
         </div>
       )}
       
-      <div className="text-sm text-gray-500 mt-4">
-        Created: {new Date(project.created_at).toLocaleDateString()}
+      <div className="flex items-center justify-between text-sm text-gray-500 mt-4">
+        <span>Created: {new Date(project.created_at).toLocaleDateString()}</span>
+        <button 
+          className="btn btn-secondary py-1 px-2 text-xs"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            api.openFolder(project.path);
+          }}
+        >
+          Open Location
+        </button>
       </div>
     </Link>
   )

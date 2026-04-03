@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { UndoStack } from './UndoStack'
 import { ConnectionStatus } from './ConnectionStatus'
+import { VoiceAssistant } from './VoiceAssistant'
 
 const navItems = [
   { to: '/', icon: LayoutDashboard, label: 'Dashboard' },
@@ -59,6 +60,7 @@ export function Layout() {
 
         {/* Status and Undo Stack in Sidebar */}
         <div className="p-4 border-t border-gray-800 space-y-3">
+          <VoiceAssistant />
           <ConnectionStatus />
           <UndoStack />
         </div>

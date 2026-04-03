@@ -14,6 +14,7 @@ services:
       - "8420:8420"
     volumes:
       - kortex-data:/app/data
+      - C:\:/host_c
     environment:
       - KORTEX_ROOT=/app/data
       - OLLAMA_HOST=http://ollama:11434

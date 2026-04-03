@@ -26,13 +26,20 @@ async def init_ollama_client():
     global ollama_client
     try:
         import httpx
-        ollama_client = httpx.AsyncClient(base_url="http://localhost:11434")
+        import os
+        
+        ollama_base_url = os.getenv("OLLAMA_HOST", "http://localhost:11434")
+        if not ollama_base_url.startswith("http"):
+            # Handle cases where OLLAMA_HOST might be just "0.0.0.0" or "localhost"
+            ollama_base_url = f"http://{ollama_base_url}"
+            
+        ollama_client = httpx.AsyncClient(base_url=ollama_base_url)
         # Test connection
         response = await ollama_client.get("/api/tags")
         if response.status_code == 200:
-            logger.info("Ollama client initialized successfully")
+            logger.info(f"Ollama client initialized successfully at {ollama_base_url}")
         else:
-            logger.warning("Ollama not responding, AI features may be limited")
+            logger.warning(f"Ollama not responding at {ollama_base_url}, AI features may be limited")
     except Exception as e:
         logger.warning(f"Could not connect to Ollama: {e}")
         ollama_client = None

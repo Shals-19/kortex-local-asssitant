@@ -36,7 +36,7 @@ interface ScanJob {
   target_path: string;
 }
 
-const API_BASE = 'http://localhost:8420';
+//const API_BASE = 'http://localhost:8420';
 
 // Category icons
 const CATEGORY_ICONS: Record<string, string> = {
@@ -92,8 +92,8 @@ export default function FileBrowser() {
     const fetchData = async () => {
       try {
         const [statsRes, drivesRes] = await Promise.all([
-          fetch(`${API_BASE}/api/files/stats`),
-          fetch(`${API_BASE}/api/files/drives`),
+          fetch(`/api/files/stats`),
+          fetch(`/api/files/drives`),
         ]);
 
         if (statsRes.ok) {
@@ -125,7 +125,7 @@ export default function FileBrowser() {
       if (daysAgo > 0) params.append('days_ago', daysAgo.toString());
       params.append('limit', '100');
 
-      const res = await fetch(`${API_BASE}/api/files/search?${params}`);
+      const res = await fetch(`/api/files/search?${params}`);
       if (res.ok) {
         setFiles(await res.json());
       }
@@ -149,8 +149,8 @@ export default function FileBrowser() {
     setIsScanning(true);
     try {
       const endpoint = path 
-        ? `${API_BASE}/api/files/scan`
-        : `${API_BASE}/api/files/scan/all`;
+        ? `/api/files/scan`
+        : `/api/files/scan/all`;
       
       const res = await fetch(endpoint, {
         method: 'POST',
@@ -177,7 +177,7 @@ export default function FileBrowser() {
   const loadRecent = useCallback(async () => {
     setIsLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/api/files/recent?days=7&limit=100`);
+      const res = await fetch(`/api/files/recent?days=7&limit=100`);
       if (res.ok) {
         setFiles(await res.json());
       }
@@ -192,7 +192,7 @@ export default function FileBrowser() {
   const loadLargeFiles = useCallback(async () => {
     setIsLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/api/files/large?min_size_mb=50&limit=100`);
+      const res = await fetch(`/api/files/large?min_size_mb=50&limit=100`);
       if (res.ok) {
         setFiles(await res.json());
       }

@@ -399,8 +399,6 @@ class FileWatcher:
                             await self._handle_upsert(session, event['path'])
                 except Exception as e:
                     logger.debug(f"Error handling {event['type']} for {event['path']}: {e}")
-            
-            await session.commit()
     
     async def _handle_delete(self, session, path: str):
         """Mark file as deleted in index."""

@@ -5,7 +5,7 @@ export interface Project {
   description: string
   status: 'active' | 'paused' | 'completed' | 'archived'
   personality: string
-  paths: string[]
+  path: string
   created_at: string
   updated_at: string
 }
@@ -14,6 +14,7 @@ export interface CreateProject {
   name: string
   description?: string
   personality?: string
+  path: string
   paths?: string[]
 }
 
@@ -59,6 +60,13 @@ export interface WorkflowStep {
   action: string
   params?: Record<string, unknown>
   condition?: string
+}
+
+export interface CreateWorkflow {
+  name: string
+  description?: string
+  trigger?: 'manual' | 'scheduled' | 'event'
+  steps: WorkflowStep[]
 }
 
 export interface WorkflowRun {
