@@ -110,7 +110,7 @@ function CreateWorkflowModal({
   // FIX: Removed the erroneous `null` first argument.
   // api.createWorkflow should only receive the workflow data object.
   const createMutation = useMutation({
-    mutationFn: (data: CreateWorkflow) => api.createWorkflow(data),
+    mutationFn: (data: CreateWorkflow) => api.createWorkflow(undefined, data),
     onSuccess: () => onSuccess(),
     onError: (err: any) => {
       setError(err?.message ?? 'Failed to create workflow. Please try again.')
