@@ -54,6 +54,13 @@ dependencies = [
     "python-dotenv>=1.0.0",
     "orjson>=3.9.12",
     "tenacity>=8.2.3",
+
+    # Voice Assistant (STT + TTS)
+    "faster-whisper>=1.0.0",
+    "sounddevice>=0.4.6",
+    "soundfile>=0.12.1",
+    "pyttsx3>=2.90",
+    "SpeechRecognition>=3.10.0",
 ]
 
 [project.optional-dependencies]

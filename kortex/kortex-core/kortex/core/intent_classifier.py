@@ -25,6 +25,8 @@ class IntentType(str, Enum):
     LIST_WORKFLOWS = "list_workflows"
     RUN_WORKFLOW = "run_workflow"
     UNDO_LAST = "undo_last"
+    LIST_FILES = "list_files"
+    OPEN_FOLDER = "open_folder"
     
     # Medium path intents
     QUESTION = "question"
@@ -33,9 +35,13 @@ class IntentType(str, Enum):
     DECISION_LOG = "decision_log"
     TASK_CREATE = "task_create"
     REPORT = "report"
+    CONVERT_FILE = "convert_file"
+    RENAME_FILE = "rename_file"
+    GENERATE_PLAN = "generate_plan"
     
     # Full path intents
     BOOTSTRAP = "bootstrap"
+    SCAFFOLD = "scaffold"
     DEBUG_LOOP = "debug_loop"
     WORKFLOW_COMPOSE = "workflow_compose"
     CROSS_PROJECT = "cross_project"
@@ -182,6 +188,32 @@ class IntentClassifier:
             r'^(?:kortex\s+)?global\s+',
             r'^cross[\s-]?project\s+',
         ],
+        
+        # === NEW INTENTS ===
+        IntentType.CONVERT_FILE: [
+            r'^(?:kortex\s+)?convert\s+.+\s+(?:to|into)\s+(?:pdf|docx|word|doc)',
+            r'^(?:turn|change|transform)\s+.+\s+(?:to|into)\s+(?:pdf|docx|word|doc)',
+            r'^(?:pdf|docx|word)\s+to\s+(?:pdf|docx|word)',
+        ],
+        IntentType.RENAME_FILE: [
+            r'^(?:kortex\s+)?rename\s+(?:file|folder)?\s*.+\s+to\s+',
+        ],
+        IntentType.OPEN_FOLDER: [
+            r'^(?:kortex\s+)?open\s+(?:the\s+)?(?:project|folder|directory|dir)\s+',
+            r'^(?:kortex\s+)?open\s+(?:existing\s+)?(?:project|folder)',
+        ],
+        IntentType.GENERATE_PLAN: [
+            r'^(?:give|generate|create|make|write)\s+(?:me\s+)?(?:a\s+)?(?:an?\s+)?(?:implementation\s+)?plan',
+            r'^implementation\s+plan',
+        ],
+        IntentType.LIST_FILES: [
+            r'^(?:show|list|display)\s+(?:the\s+)?(?:files|contents)\s+(?:in|of)\s+',
+            r"^what\'?s?\s+in\s+",
+        ],
+        IntentType.SCAFFOLD: [
+            r'^(?:create|make|start|scaffold)\s+(?:a\s+)?(?:new\s+)?(?:website|html|react|flask|node|fastapi|django|python)\s+(?:project|app|site)',
+            r'^(?:create|make)\s+(?:a\s+)?(?:new\s+)?project\s+.+(?:with|using)\s+(?:html|css|js|react|flask|node|python)',
+        ],
     }
     
     # Keywords for fallback classification (lower confidence)
@@ -219,6 +251,8 @@ class IntentClassifier:
         IntentType.LIST_WORKFLOWS: RoutingPath.FAST,
         IntentType.RUN_WORKFLOW: RoutingPath.FAST,
         IntentType.UNDO_LAST: RoutingPath.FAST,
+        IntentType.LIST_FILES: RoutingPath.FAST,
+        IntentType.OPEN_FOLDER: RoutingPath.FAST,
         # Medium path (1-3s)
         IntentType.QUESTION: RoutingPath.MEDIUM,
         IntentType.PROBLEM_CREATE: RoutingPath.MEDIUM,
@@ -226,8 +260,12 @@ class IntentClassifier:
         IntentType.DECISION_LOG: RoutingPath.MEDIUM,
         IntentType.TASK_CREATE: RoutingPath.MEDIUM,
         IntentType.REPORT: RoutingPath.MEDIUM,
+        IntentType.CONVERT_FILE: RoutingPath.MEDIUM,
+        IntentType.RENAME_FILE: RoutingPath.MEDIUM,
+        IntentType.GENERATE_PLAN: RoutingPath.MEDIUM,
         # Full path (5-15s)
         IntentType.BOOTSTRAP: RoutingPath.FULL,
+        IntentType.SCAFFOLD: RoutingPath.FULL,
         IntentType.DEBUG_LOOP: RoutingPath.FULL,
         IntentType.WORKFLOW_COMPOSE: RoutingPath.FULL,
         IntentType.CROSS_PROJECT: RoutingPath.FULL,

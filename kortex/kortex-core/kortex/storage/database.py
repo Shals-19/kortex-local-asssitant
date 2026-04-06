@@ -20,14 +20,8 @@ from sqlalchemy.pool import StaticPool
 from .models import Base
 
 
-import os
-
 # Default database path
-_env_root = os.environ.get("KORTEX_ROOT")
-if _env_root:
-    DEFAULT_DB_PATH = Path(_env_root) / "kortex.db"
-else:
-    DEFAULT_DB_PATH = Path.home() / ".kortex" / "kortex.db"
+DEFAULT_DB_PATH = Path.home() / ".kortex" / "kortex.db"
 
 
 def _set_sqlite_pragma(dbapi_conn, connection_record):
@@ -131,35 +125,15 @@ async def _init_db_schema(engine: AsyncEngine) -> None:
     Args:
         engine: The async SQLAlchemy engine
     """
-    import sqlalchemy.exc
-    import asyncio
-    
-    max_retries = 3
-    for attempt in range(max_retries):
-        try:
-            async with engine.begin() as conn:
-                # Use checkfirst=True to avoid "table already exists" errors
-                await conn.run_sync(lambda conn: Base.metadata.create_all(conn, checkfirst=True))
-            break  # Success
-        except sqlalchemy.exc.OperationalError as e:
-            error_str = str(e).lower()
-            if "already exists" in error_str or "database is locked" in error_str:
-                if attempt == max_retries - 1:
-                    # Last attempt: another worker is likely creating or has created it
-                    # We log it and move on
-                    import logging
-                    logger = logging.getLogger(__name__)
-                    logger.warning(f"Ignored DB init error on last attempt: {e}")
-                else:
-                    await asyncio.sleep(0.5 + attempt * 0.5)  # Exponential backoff
-            else:
-                raise
+    async with engine.begin() as conn:
+        # Use checkfirst=True to avoid "table already exists" errors
+        await conn.run_sync(lambda conn: Base.metadata.create_all(conn, checkfirst=True))
     
     # Verify WAL mode is enabled
     async with engine.connect() as conn:
         result = await conn.execute(text("PRAGMA journal_mode"))
         mode = result.scalar()
-        if mode and mode.lower() != "wal":
+        if mode.lower() != "wal":
             raise RuntimeError(f"Failed to enable WAL mode. Current mode: {mode}")
 
 

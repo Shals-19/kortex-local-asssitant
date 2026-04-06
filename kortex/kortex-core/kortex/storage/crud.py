@@ -16,12 +16,14 @@ from .models import (
     Project,
     Problem,
     Workflow,
+    WorkflowRun,
     Decision,
     Task,
     Document,
     UndoOperation,
     AuditLog,
     Personality,
+    ChatMessage,
 )
 
 
@@ -325,6 +327,67 @@ class WorkflowCRUD(BaseCRUD[Workflow]):
         return await cls.update(session, id, run_count=workflow.run_count + 1)
 
 
+class WorkflowRunCRUD(BaseCRUD[WorkflowRun]):
+    """CRUD operations for WorkflowRuns."""
+    
+    model = WorkflowRun
+    
+    @classmethod
+    async def get_by_workflow(
+        cls,
+        session: AsyncSession,
+        workflow_id: str,
+        limit: int = 50,
+    ) -> List[WorkflowRun]:
+        """Get runs for a specific workflow."""
+        result = await session.execute(
+            select(WorkflowRun)
+            .where(WorkflowRun.workflow_id == workflow_id)
+            .order_by(WorkflowRun.started_at.desc())
+            .limit(limit)
+        )
+        return list(result.scalars().all())
+    
+    @classmethod
+    async def get_recent(
+        cls,
+        session: AsyncSession,
+        limit: int = 50,
+    ) -> List[WorkflowRun]:
+        """Get most recent runs across all workflows."""
+        result = await session.execute(
+            select(WorkflowRun)
+            .order_by(WorkflowRun.started_at.desc())
+            .limit(limit)
+        )
+        return list(result.scalars().all())
+
+    @classmethod
+    async def start(cls, session: AsyncSession, workflow_id: str) -> WorkflowRun:
+        """Record the start of a workflow run."""
+        return await cls.create(session, workflow_id=workflow_id, status="running")
+
+    @classmethod
+    async def complete(cls, session: AsyncSession, id: str, results: dict = None) -> Optional[WorkflowRun]:
+        """Mark a workflow run as completed."""
+        return await cls.update(
+            session, id,
+            status="completed",
+            completed_at=datetime.utcnow(),
+            results=json.dumps(results) if results else "{}",
+        )
+
+    @classmethod
+    async def fail(cls, session: AsyncSession, id: str, error: str) -> Optional[WorkflowRun]:
+        """Mark a workflow run as failed."""
+        return await cls.update(
+            session, id,
+            status="failed",
+            completed_at=datetime.utcnow(),
+            error=error,
+        )
+
+
 class DecisionCRUD(BaseCRUD[Decision]):
     """CRUD operations for Decisions."""
     
@@ -386,6 +449,24 @@ class DecisionCRUD(BaseCRUD[Decision]):
         old_decision = await cls.update(session, old_id, superseded_by=new_decision.id)
         
         return old_decision, new_decision
+    
+    @classmethod
+    async def make(
+        cls,
+        session: AsyncSession,
+        id: str,
+        selected_option: str,
+        rationale: Optional[str] = None,
+        decided_by: str = "user",
+    ) -> Optional[Decision]:
+        """Record a final decision."""
+        return await cls.update(
+            session, id,
+            selected_option=selected_option,
+            rationale=rationale,
+            decided_at=datetime.utcnow(),
+            decided_by=decided_by,
+        )
     
     @classmethod
     async def delete(cls, session: AsyncSession, id: str) -> bool:
@@ -1143,3 +1224,55 @@ async def append_audit_log(
         result=result,
         user_approved=user_approved,
     )
+
+class ChatMessageCRUD(BaseCRUD[ChatMessage]):
+    """CRUD operations for ChatMessages."""
+    
+    model = ChatMessage
+    
+    @classmethod
+    async def get_history(
+        cls,
+        session: AsyncSession,
+        project_id: Optional[str] = None,
+        limit: int = 50,
+    ) -> List[ChatMessage]:
+        """Get chat history, optionally filtered by project."""
+        query = select(ChatMessage)
+        if project_id:
+            query = query.where(ChatMessage.project_id == project_id)
+        query = query.order_by(ChatMessage.timestamp.asc()).limit(limit)
+        
+        result = await session.execute(query)
+        return list(result.scalars().all())
+    
+    @classmethod
+    async def add_message(
+        cls,
+        session: AsyncSession,
+        role: str,
+        content: str,
+        project_id: Optional[str] = None,
+    ) -> ChatMessage:
+        """Add a new message to the chat history."""
+        return await cls.create(
+            session,
+            role=role,
+            content=content,
+            project_id=project_id,
+        )
+
+    @classmethod
+    async def clear_history(
+        cls,
+        session: AsyncSession,
+        project_id: Optional[str] = None,
+    ) -> int:
+        """Clear chat history, optionally filtered by project."""
+        query = delete(ChatMessage)
+        if project_id:
+            query = query.where(ChatMessage.project_id == project_id)
+        
+        result = await session.execute(query)
+        await session.flush()
+        return result.rowcount

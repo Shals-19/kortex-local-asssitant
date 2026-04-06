@@ -164,10 +164,45 @@ class Workflow(Base):
     
     # Relationships
     project: Mapped[Optional["Project"]] = relationship(back_populates="workflows")
+    runs: Mapped[List["WorkflowRun"]] = relationship(
+        back_populates="workflow", passive_deletes=False
+    )
     
     __table_args__ = (
         Index("ix_workflows_project_id", "project_id"),
         Index("ix_workflows_is_global", "is_global"),
+    )
+
+
+class WorkflowRun(Base):
+    """
+    WorkflowRuns table - records every execution of a workflow.
+    """
+    __tablename__ = "workflow_runs"
+    
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=generate_uuid
+    )
+    workflow_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("workflows.id", ondelete="RESTRICT"),
+        nullable=False
+    )
+    status: Mapped[str] = mapped_column(
+        String(20), default="running",
+        comment="running, completed, failed"
+    )
+    started_at: Mapped[datetime] = mapped_column(DateTime, default=func.now())
+    completed_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    results: Mapped[Optional[str]] = mapped_column(Text, nullable=True)  # JSON
+    error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    
+    # Relationships
+    workflow: Mapped["Workflow"] = relationship(back_populates="runs")
+    
+    __table_args__ = (
+        Index("ix_workflow_runs_workflow_id", "workflow_id"),
+        Index("ix_workflow_runs_status", "status"),
     )
 
 
@@ -506,4 +541,34 @@ class FileScanJob(Base):
     __table_args__ = (
         Index("ix_file_scan_jobs_status", "status"),
         Index("ix_file_scan_jobs_target_path", "target_path"),
+    )
+class ChatMessage(Base):
+    """
+    ChatMessages table - persistent history of AI assistant conversations.
+    Synchronized between CLI and UI.
+    """
+    __tablename__ = "chat_messages"
+    
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=generate_uuid
+    )
+    role: Mapped[str] = mapped_column(
+        String(20), nullable=False,
+        comment="user or assistant"
+    )
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    project_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("projects.id", ondelete="SET NULL"),
+        nullable=True
+    )
+    timestamp: Mapped[datetime] = mapped_column(DateTime, default=func.now())
+    
+    # Relationships
+    project: Mapped[Optional["Project"]] = relationship()
+    
+    __table_args__ = (
+        CheckConstraint("role IN ('user', 'assistant')", name="ck_chat_role"),
+        Index("ix_chat_messages_timestamp", "timestamp"),
+        Index("ix_chat_messages_project_id", "project_id"),
     )

@@ -17,15 +17,15 @@ services:
       - C:\:/host_c
     environment:
       - KORTEX_ROOT=/app/data
-      - OLLAMA_HOST=http://ollama:11434
+      - OLLAMA_HOST=http://host.docker.internal:11434
       - DATABASE_URL=sqlite:///app/data/kortex.db
       - CHROMA_PERSIST_DIR=/app/data/chroma
       - PYTHONUNBUFFERED=1
       - LOG_LEVEL=${LOG_LEVEL:-INFO}
-    depends_on:
-      - ollama
     networks:
       - kortex-network
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8420/health"]

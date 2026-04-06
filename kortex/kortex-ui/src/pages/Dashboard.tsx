@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { api } from '../api/client'
 import { Activity, AlertCircle, CheckCircle2, Clock } from 'lucide-react'
 import { ProjectCard } from '../components/ProjectCard'
+import { ChatHistory } from '../components/ChatHistory'
 import { useState, useEffect } from 'react'
 
 export function Dashboard() {
@@ -65,10 +66,19 @@ export function Dashboard() {
         </div>
       </div>
 
-      {/* Recent Files */}
-      <div>
-        <h2 className="text-xl font-semibold mb-4">Recent Files</h2>
-        <RecentFilesList />
+      {/* Bottom Section: Files & Chat */}
+      <div className="grid grid-cols-2 gap-6">
+        {/* Recent Files */}
+        <div className="space-y-4">
+          <h2 className="text-xl font-semibold">Recent Files</h2>
+          <RecentFilesList />
+        </div>
+
+        {/* Assistant Activity */}
+        <div className="space-y-4 h-[400px]">
+          <h2 className="text-xl font-semibold">Assistant Activity</h2>
+          <ChatHistory />
+        </div>
       </div>
     </div>
   )
@@ -111,25 +121,11 @@ function RecentFilesList() {
     setOpenError(null)
 
     try {
-      // FIX: call the backend endpoint that opens the OS file manager.
-      // Make sure your backend implements POST /api/files/open-location
-      // and shells out to the OS. A frontend fetch alone cannot open Explorer.
-      const res = await fetch('/api/files/open-location', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ path: filePath }),
-      })
-
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}))
-        throw new Error(body?.error ?? `Server error ${res.status}`)
-      }
+      await api.openFolder(filePath)
     } catch (err: any) {
       console.error('Failed to open file location:', err)
       setOpenError(`Could not open location: ${err.message}`)
     } finally {
-      setOpeningId(fileId)
-      // Brief delay so the user sees the loading state
       setTimeout(() => setOpeningId(null), 800)
     }
   }

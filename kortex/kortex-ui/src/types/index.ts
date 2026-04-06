@@ -49,7 +49,7 @@ export interface Workflow {
   trigger: 'manual' | 'scheduled' | 'event'
   schedule?: string
   steps: WorkflowStep[]
-  status: 'active' | 'paused' | 'disabled'
+  status: 'idle' | 'running' | 'paused' | 'completed' | 'failed' | 'active' | 'disabled'
   last_run?: string
   created_at: string
 }
@@ -77,6 +77,24 @@ export interface WorkflowRun {
   completed_at?: string
   result?: Record<string, unknown>
   error?: string
+}
+
+export interface AssistantCommandResponse {
+  status: 'success' | 'approval_required' | 'noop' | 'error'
+  message: string
+  action?: string
+  project_id?: string
+  workflow_id?: string
+  request_id?: string
+  details?: Record<string, unknown>
+}
+
+export interface PermissionResponse {
+  request_id: string
+  approved: boolean
+  scope: string
+  approved_at: string
+  approved_by: string
 }
 
 // Decision

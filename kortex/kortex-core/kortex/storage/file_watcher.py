@@ -30,6 +30,15 @@ try:
     WATCHDOG_AVAILABLE = True
 except ImportError:
     WATCHDOG_AVAILABLE = False
+    # Provide dummy classes to avoid NameErrors if watchdog is missing
+    class FileSystemEventHandler: pass
+    class FileCreatedEvent: pass
+    class FileDeletedEvent: pass
+    class FileModifiedEvent: pass
+    class FileMovedEvent: pass
+    class DirCreatedEvent: pass
+    class DirDeletedEvent: pass
+    class DirMovedEvent: pass
 
 from sqlalchemy import select, update, delete
 

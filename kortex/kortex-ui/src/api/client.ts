@@ -15,11 +15,15 @@ import type {
   AuditFilters,
   Personality,
   HealthStatus,
+  AssistantCommandResponse,
+  PermissionResponse,
+  ChatMessageResponse,
+  ChatHistoryResponse,
 } from '../types'
 
 // Generic fetch helper
 async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(url, {   // ✅ FIXED HERE
+  const res = await fetch(url, {
     ...options,
     headers: {
       'Content-Type': 'application/json',
@@ -32,7 +36,16 @@ async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
     throw new Error(error || `HTTP ${res.status}`)
   }
 
-  return res.json()
+  if (res.status === 204) {
+    return undefined as unknown as T
+  }
+
+  const text = await res.text()
+  if (!text) {
+    return undefined as unknown as T
+  }
+
+  return JSON.parse(text) as T
 }
 
 export const api = {
@@ -143,10 +156,48 @@ export const api = {
   // Health
   getHealth: () => fetchJson<HealthStatus>('/api/health'),
 
+  // Assistant
+  assistantCommand: async (payload: { command: string; project_id?: string; confirm?: boolean }) => {
+    const res = await fetch('/api/assistant/command', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    })
+    const text = await res.text()
+    const data = text ? (JSON.parse(text) as AssistantCommandResponse) : ({ message: '', status: 'error' } as AssistantCommandResponse)
+    if (!res.ok) {
+      const error = new Error(data?.message || `HTTP ${res.status}`)
+      ;(error as any).status = res.status
+      ;(error as any).data = data
+      throw error
+    }
+    return data
+  },
+  approvePermission: (requestId: string, approved: boolean, scope: string = 'once') =>
+    fetchJson<PermissionResponse>('/api/permissions/approve', {
+      method: 'POST',
+      body: JSON.stringify({ request_id: requestId, approved, scope }),
+    }),
+
   // OS Actions
   openFolder: (path: string) =>
     fetchJson<void>('/api/os/open', {
       method: 'POST',
       body: JSON.stringify({ path }),
+    }),
+
+  // Chat
+  getChatHistory: (projectId?: string) => 
+    fetchJson<ChatHistoryResponse>(`/api/chat/history${projectId ? `?project_id=${projectId}` : ''}`),
+    
+  sendChatMessage: (content: string, projectId?: string) =>
+    fetchJson<ChatMessageResponse>('/api/chat', {
+      method: 'POST',
+      body: JSON.stringify({ role: 'user', content, project_id: projectId }),
+    }),
+    
+  clearChatHistory: (projectId?: string) =>
+    fetchJson<void>(`/api/chat/history${projectId ? `?project_id=${projectId}` : ''}`, { 
+      method: 'DELETE' 
     }),
 }

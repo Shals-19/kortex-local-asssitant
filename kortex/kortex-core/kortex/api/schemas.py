@@ -86,6 +86,7 @@ class ProjectCreate(BaseModel):
 class ProjectUpdate(BaseModel):
     name: Optional[str] = Field(None, min_length=1, max_length=255)
     description: Optional[str] = None
+    path: Optional[str] = None
     status: Optional[ProjectStatus] = None
     personality_id: Optional[UUID] = None
     metadata: Optional[dict[str, Any]] = None
@@ -357,6 +358,22 @@ class UndoResponse(BaseModel):
 # Permission Schemas
 # ============================================================================
 
+class AssistantCommandRequest(BaseModel):
+    command: str = Field(..., min_length=1, max_length=2000)
+    project_id: Optional[UUID] = None
+    confirm: bool = False
+
+
+class AssistantCommandResponse(BaseModel):
+    status: str
+    message: str
+    action: Optional[str] = None
+    project_id: Optional[UUID] = None
+    workflow_id: Optional[UUID] = None
+    request_id: Optional[str] = None
+    details: Optional[dict[str, Any]] = None
+
+
 class PermissionRequest(BaseModel):
     id: UUID
     permission_type: PermissionType
@@ -468,3 +485,33 @@ class StatusResponse(BaseModel):
     running_workflows: int
     pending_permissions: int
     undo_stack_size: int
+
+# ============================================================================
+# Chat Schemas
+# ============================================================================
+
+class ChatRole(str, Enum):
+    USER = "user"
+    ASSISTANT = "assistant"
+
+
+class ChatMessageCreate(BaseModel):
+    role: ChatRole
+    content: str
+    project_id: Optional[UUID] = None
+
+
+class ChatMessageResponse(BaseModel):
+    id: UUID
+    role: ChatRole
+    content: str
+    project_id: Optional[UUID] = None
+    timestamp: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class ChatHistoryResponse(BaseModel):
+    messages: list[ChatMessageResponse]
+    count: int

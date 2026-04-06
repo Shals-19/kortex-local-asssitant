@@ -1,0 +1,63 @@
+# Walkthrough: Fix Kortex Project Creation, CLI 500 Errors & Voice Assistant
+
+## Changes Made
+
+### 1. Projects Now Create Actual Folders on Disk
+
+**Problem:** Projects were only saved to the database — no folder was created in `C:\Users\...\Documents\`.
+
+**Fix in** [routes.py](file:///c:/Users/Kaligrapher/Documents/Projects/6th-sem-EL/kortex/kortex-core/kortex/api/routes.py):
+- **`create_project` endpoint** (line ~242): Now calls `os.makedirs()` and scaffolds `README.md` + `.kortex.json` before saving to the DB.
+- **`assistant_command` handler** (line ~712): Same disk-creation logic when the assistant interprets "create project" voice/chat commands.
+- Default path is `~/Documents/<project-name>` instead of the non-existent `/projects/<name>`.
+
+---
+
+### 2. CLI Chat 500 Errors Fixed
+
+**Problem:** Two root causes:
+1. `_parse_assistant_command` hard-coded `"qwen2.5:7b"` as the model name, but the actual model installed was `mistral:latest` or another model — causing Ollama to return a 404/error.
+2. Indentation bug in `send_chat_message` — the `cmd_result` call was indented incorrectly, causing Python to misparse the try/except block.
+
+**Fixes:**
+- **`_parse_assistant_command`** now calls `await get_best_model()` to dynamically choose the first available model. Added `stream: False` and `timeout=30.0`.
+- **`send_chat_message`** indentation corrected — the `assistant_command()` call and its result processing are now properly nested inside the `try` block.
+- **`ollama.py`**: Added `timeout=60.0` to the `httpx.AsyncClient` constructor.
+
+---
+
+### 3. Voice Assistant Can Now Interpret Natural Speech
+
+**Problem:** The regex fallback parser only recognized exact phrases like "create project named X" or "new project called X", so natural speech like *"create a new project called TestApp"* or *"make a project MyApp"* was classified as `noop`.
+
+**Fixes in `_parse_assistant_command` regex fallback:**
+- Action detection now uses flexible regex: `(?:create|make|start|bootstrap|init|scaffold)\s+(?:a\s+)?(?:new\s+)?project`
+- Project name extraction uses multiple patterns to catch "project called X", "project X", "create project X", etc.
+- Noise words (a, the, my, etc.) are filtered out.
+
+**Fixes in** [VoiceAssistant.tsx](file:///c:/Users/Kaligrapher/Documents/Projects/6th-sem-EL/kortex/kortex-ui/src/components/VoiceAssistant.tsx):
+- **Auto-send**: After speech recognition ends, the command is automatically sent to the backend (no manual "Send" click required).
+- **Editable text input**: Users can now type or correct the recognized text before sending.
+- **Single-phrase mode**: Recognition stops after one phrase for cleaner results.
+
+---
+
+## Verification
+
+All changes were tested against the running backend:
+
+| Test | Result |
+|------|--------|
+| `POST /api/projects` → folder created on disk | ✅ `C:\Users\...\Documents\TestKortex` created with README.md + .kortex.json |
+| `POST /api/chat` with "hello" | ✅ 200 OK — model responded correctly |
+| `POST /api/assistant/command` with "create a new project called VoiceTest" | ✅ 200 OK — project created at Documents\voicetest |
+| `POST /api/assistant/command` with "make a project MyApp" | ✅ 200 OK — project created at Documents\myapp |
+| Server logs: no 500 errors | ✅ All requests returned 200/201 |
+
+## Files Modified
+
+| File | Changes |
+|------|---------|
+| [routes.py](file:///c:/Users/Kaligrapher/Documents/Projects/6th-sem-EL/kortex/kortex-core/kortex/api/routes.py) | Dynamic model selection, disk folder creation, better regex parsing, indentation fix |
+| [ollama.py](file:///c:/Users/Kaligrapher/Documents/Projects/6th-sem-EL/kortex/kortex-core/kortex/api/ollama.py) | Added 60s timeout to HTTP client |
+| [VoiceAssistant.tsx](file:///c:/Users/Kaligrapher/Documents/Projects/6th-sem-EL/kortex/kortex-ui/src/components/VoiceAssistant.tsx) | Auto-send after speech, editable text input, single-phrase mode |
